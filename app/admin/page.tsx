@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { logout } from "@/app/actions";
+import { logout, reviewAction } from "@/app/actions";
 import { Logo } from "@/components/AuthShell";
 import { currentUser, isAdmin, listUsers } from "@/lib/auth";
 import { ROLES, getRole } from "@/lib/roles";
+import { FIELDS, KIND_LABEL, listPending } from "@/lib/verification";
 
 export default async function AdminPage() {
   const user = await currentUser();
@@ -11,6 +12,7 @@ export default async function AdminPage() {
   if (!isAdmin(user)) notFound();
 
   const users = await listUsers();
+  const pending = await listPending();
 
   return (
     <div className="flex flex-1 flex-col">
@@ -40,7 +42,37 @@ export default async function AdminPage() {
           ))}
         </div>
 
-        <div className="mt-8 overflow-x-auto rounded-xl border border-orange-100 bg-white">
+        <h2 className="mt-10 text-xl font-bold">Waiting for verification ({pending.length})</h2>
+        {pending.length === 0 && <p className="mt-2 text-slate-600">Nothing to review.</p>}
+        <div className="mt-4 space-y-4">
+          {pending.map((v) => (
+            <div key={v.userId} className="rounded-xl border border-orange-200 bg-white p-5">
+              <p className="font-semibold">
+                {v.fullName} <span className="font-normal text-slate-600">· {v.email}</span>
+              </p>
+              <p className="text-sm text-slate-600">
+                {getRole(v.role)?.label ?? v.role} · {KIND_LABEL[v.kind]} · submitted {v.submittedAt} UTC
+              </p>
+              <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                {(FIELDS[v.kind] ?? []).map((f) => (
+                  <div key={f.name}>
+                    <dt className="text-slate-500">{f.label}</dt>
+                    <dd className="font-medium break-words">{v.data[f.name] || "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <form action={reviewAction} className="mt-4 flex flex-wrap items-center gap-2">
+                <input type="hidden" name="user_id" value={v.userId} />
+                <input name="note" maxLength={500} placeholder="Reason (shown to the user if rejected)" aria-label="Reason" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <button name="decision" value="approved" className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white">Approve</button>
+                <button name="decision" value="rejected" className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white">Reject</button>
+              </form>
+            </div>
+          ))}
+        </div>
+
+        <h2 className="mt-10 text-xl font-bold">All accounts</h2>
+        <div className="mt-4 overflow-x-auto rounded-xl border border-orange-100 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-orange-100 text-slate-500">
               <tr>
@@ -48,6 +80,7 @@ export default async function AdminPage() {
                 <th className="px-4 py-3 font-medium">Email</th>
                 <th className="px-4 py-3 font-medium">Phone</th>
                 <th className="px-4 py-3 font-medium">Role</th>
+                <th className="px-4 py-3 font-medium">Verification</th>
                 <th className="px-4 py-3 font-medium">Signed up (UTC)</th>
               </tr>
             </thead>
@@ -58,12 +91,15 @@ export default async function AdminPage() {
                   <td className="px-4 py-3">{u.email}</td>
                   <td className="px-4 py-3">{u.phone ?? "—"}</td>
                   <td className="px-4 py-3">{getRole(u.role)?.label ?? u.role}</td>
+                  <td className="px-4 py-3">
+                    {getRole(u.role)?.verification === "none" ? "Not needed" : (u.verification ?? "Not submitted")}
+                  </td>
                   <td className="px-4 py-3 text-slate-600">{u.createdAt}</td>
                 </tr>
               ))}
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">No sign-ups yet.</td>
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">No sign-ups yet.</td>
                 </tr>
               )}
             </tbody>

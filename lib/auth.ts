@@ -112,12 +112,14 @@ export function isAdmin(user: User | null): boolean {
   return list.includes(user.email.toLowerCase());
 }
 
-export type UserRow = User & { createdAt: string };
+export type UserRow = User & { createdAt: string; verification: string | null };
 
 export async function listUsers(): Promise<UserRow[]> {
   const c = await db();
   const r = await c.execute(
-    "SELECT id, role, full_name, email, phone, created_at FROM users ORDER BY id DESC LIMIT 1000",
+    `SELECT u.id, u.role, u.full_name, u.email, u.phone, u.created_at, v.status
+     FROM users u LEFT JOIN verifications v ON v.user_id = u.id
+     ORDER BY u.id DESC LIMIT 1000`,
   );
   return r.rows.map((row) => ({
     id: Number(row.id),
@@ -126,5 +128,6 @@ export async function listUsers(): Promise<UserRow[]> {
     email: String(row.email),
     phone: row.phone ? String(row.phone) : null,
     createdAt: String(row.created_at),
+    verification: row.status ? String(row.status) : null,
   }));
 }

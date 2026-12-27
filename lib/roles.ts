@@ -1,6 +1,7 @@
 export const ROLES = [
   {
     id: "patient",
+    verification: "none",
     label: "Patient",
     blurb: "Order medicine, book tests and find care.",
     icon: "🧑",
@@ -8,6 +9,7 @@ export const ROLES = [
   },
   {
     id: "pharmacy",
+    verification: "kyb",
     label: "Pharmacy",
     blurb: "Review prescriptions and fulfil orders.",
     icon: "💊",
@@ -15,6 +17,7 @@ export const ROLES = [
   },
   {
     id: "laboratory",
+    verification: "kyb",
     label: "Laboratory",
     blurb: "Manage home-visit bookings and results.",
     icon: "🧪",
@@ -22,6 +25,7 @@ export const ROLES = [
   },
   {
     id: "caregiver",
+    verification: "kyc",
     label: "Caregiver",
     blurb: "Offer care and manage your bookings.",
     icon: "🤝",
@@ -29,6 +33,7 @@ export const ROLES = [
   },
   {
     id: "dispatch",
+    verification: "kyc",
     label: "Dispatch",
     blurb: "Assign pharmacy orders to delivery riders.",
     icon: "🗺️",
@@ -36,6 +41,7 @@ export const ROLES = [
   },
   {
     id: "delivery",
+    verification: "kyc",
     label: "Delivery",
     blurb: "Collect medicine and deliver it to patients.",
     icon: "🛵",
@@ -43,6 +49,7 @@ export const ROLES = [
   },
   {
     id: "clinic",
+    verification: "kyb",
     label: "Clinic Provider",
     blurb: "Manage service requests sent to your clinic.",
     icon: "🩺",

@@ -28,3 +28,14 @@ Set `ADMIN_EMAILS` to a comma-separated list of email addresses. Accounts
 registered with those addresses see every sign-up at `/admin`. Register the
 admin address yourself before sharing the site: emails are not verified, so
 whoever registers a listed address first gets admin access.
+
+## Verification (KYC / KYB)
+
+Provider accounts stay locked until an admin approves them at `/admin`:
+
+- **KYB** (business check): Pharmacy, Laboratory, Clinic Provider.
+- **KYC** (identity check): Caregiver, Dispatch, Delivery.
+- Patients need no verification.
+
+Users submit their details at `/verify`. Details are reviewed by a person;
+no documents are uploaded and nothing is checked against an official registry.

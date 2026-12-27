@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { checkPassword, createUser, endSession, startSession } from "@/lib/auth";
+import { checkPassword, createUser, currentUser, endSession, isAdmin, startSession } from "@/lib/auth";
+import { FIELDS, review, submitVerification } from "@/lib/verification";
 import { getRole } from "@/lib/roles";
 
 export type FormState = { error?: string; values?: Record<string, string> };
@@ -46,4 +48,44 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
 export async function logout() {
   await endSession();
   redirect("/login");
+}
+
+export async function submitVerificationAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const kind = getRole(user.role)?.verification;
+  if (kind !== "kyc" && kind !== "kyb") redirect("/dashboard");
+
+  const values: Record<string, string> = {};
+  for (const f of FIELDS[kind]) {
+    const v = text(form, f.name);
+    values[f.name] = v;
+  }
+  for (const f of FIELDS[kind]) {
+    const v = values[f.name];
+    if (v.length < 2 || v.length > 200) return { error: `Fill in "${f.label}".`, values };
+    if (f.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(v))
+      return { error: `Enter a valid date for "${f.label}".`, values };
+  }
+  if (form.get("confirm") !== "on")
+    return { error: "Confirm that the details are true and correct.", values };
+
+  const saved = await submitVerification(user.id, kind, values);
+  if (!saved) return { error: "Your details are already submitted.", values };
+  revalidatePath("/verify");
+  revalidatePath("/dashboard");
+  redirect("/verify");
+}
+
+export async function reviewAction(form: FormData) {
+  const user = await currentUser();
+  if (!isAdmin(user)) redirect("/login");
+  const userId = Number(form.get("user_id"));
+  const decision = String(form.get("decision"));
+  const note = text(form, "note").slice(0, 500);
+  if (Number.isInteger(userId) && (decision === "approved" || decision === "rejected")) {
+    await review(userId, decision, note || null);
+  }
+  revalidatePath("/admin");
+  redirect("/admin");
 }

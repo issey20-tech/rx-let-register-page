@@ -33,6 +33,15 @@ export async function db(): Promise<Client> {
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             expires_at INTEGER NOT NULL
           )`,
+          `CREATE TABLE IF NOT EXISTS verifications (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL,
+            data TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            note TEXT,
+            submitted_at TEXT NOT NULL DEFAULT (datetime('now')),
+            reviewed_at TEXT
+          )`,
         ],
         "write",
       )
