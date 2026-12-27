@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, createUser, currentUser, deleteUser, endSession, isAdmin, startSession } from "@/lib/auth";
 import { FIELDS, review, submitVerification } from "@/lib/verification";
+import { MAX_BYTES, MAX_PER_USER, addPrescription, countPrescriptions, deletePrescription } from "@/lib/prescriptions";
 import { getRole } from "@/lib/roles";
 
 export type FormState = { error?: string; values?: Record<string, string> };
@@ -98,4 +99,34 @@ export async function deleteUserAction(form: FormData) {
   if (Number.isInteger(userId) && userId !== user.id) await deleteUser(userId);
   revalidatePath("/admin");
   redirect("/admin");
+}
+
+export async function uploadPrescriptionAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "patient") return { error: "Only patients can upload prescriptions." };
+
+  const file = form.get("photo");
+  const note = text(form, "note").slice(0, 300);
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a photo first." };
+  if (file.size > MAX_BYTES) return { error: "That photo is too large. Try again with a smaller one." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  // The browser converts every photo to JPEG; accept nothing else.
+  if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff))
+    return { error: "That file is not a photo we can read." };
+  if ((await countPrescriptions(user.id)) >= MAX_PER_USER)
+    return { error: `You can keep up to ${MAX_PER_USER} prescriptions. Delete one first.` };
+
+  await addPrescription(user.id, bytes, note || null);
+  revalidatePath("/prescriptions");
+  redirect("/prescriptions");
+}
+
+export async function deletePrescriptionAction(form: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const id = Number(form.get("id"));
+  if (Number.isInteger(id)) await deletePrescription(id, user.id);
+  revalidatePath("/prescriptions");
+  redirect("/prescriptions");
 }

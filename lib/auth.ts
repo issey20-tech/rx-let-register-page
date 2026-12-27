@@ -138,6 +138,7 @@ export async function deleteUser(userId: number) {
     [
       { sql: "DELETE FROM sessions WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM verifications WHERE user_id = ?", args: [userId] },
+      { sql: "DELETE FROM prescriptions WHERE user_id = ?", args: [userId] },
       { sql: "DELETE FROM users WHERE id = ?", args: [userId] },
     ],
     "write",

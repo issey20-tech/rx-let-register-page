@@ -6,6 +6,7 @@ import { currentUser, isAdmin, listUsers } from "@/lib/auth";
 import { DeleteButton } from "./DeleteButton";
 import { ROLES, getRole } from "@/lib/roles";
 import { FIELDS, KIND_LABEL, listPending } from "@/lib/verification";
+import { listAllPrescriptions } from "@/lib/prescriptions";
 
 export default async function AdminPage() {
   const user = await currentUser();
@@ -14,6 +15,7 @@ export default async function AdminPage() {
 
   const users = await listUsers();
   const pending = await listPending();
+  const prescriptions = await listAllPrescriptions();
 
   return (
     <div className="flex flex-1 flex-col">
@@ -71,6 +73,23 @@ export default async function AdminPage() {
             </div>
           ))}
         </div>
+
+        <h2 className="mt-10 text-xl font-bold">Prescriptions ({prescriptions.length})</h2>
+        {prescriptions.length === 0 && <p className="mt-2 text-slate-600">None uploaded yet.</p>}
+        <ul className="mt-4 divide-y divide-orange-50 rounded-xl border border-orange-100 bg-white text-sm">
+          {prescriptions.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+              <span>
+                <span className="font-medium">{p.fullName}</span>{" "}
+                <span className="text-slate-600">· {p.email} · {p.createdAt} UTC</span>
+                {p.note && <span className="block text-slate-600">{p.note}</span>}
+              </span>
+              <a href={`/prescriptions/${p.id}/image`} target="_blank" rel="noreferrer" className="font-semibold text-brand">
+                View photo
+              </a>
+            </li>
+          ))}
+        </ul>
 
         <h2 className="mt-10 text-xl font-bold">All accounts</h2>
         <div className="mt-4 overflow-x-auto rounded-xl border border-orange-100 bg-white">
