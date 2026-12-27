@@ -1,4 +1,5 @@
 import { createClient, type Client } from "@libsql/client";
+import { connection } from "next/server";
 
 // Local development uses a SQLite file. In production set DATABASE_URL
 // (and DATABASE_AUTH_TOKEN) to a hosted libSQL/Turso database. Without one,
@@ -9,6 +10,9 @@ let client: Client | undefined;
 let ready: Promise<void> | undefined;
 
 export async function db(): Promise<Client> {
+  // Only talk to the database for a real request, never while Next.js is
+  // prerendering: a prerender aborts in-flight queries.
+  await connection();
   if (!client) {
     client = createClient({
       url: process.env.DATABASE_URL ?? process.env.TURSO_DATABASE_URL ?? FALLBACK_URL,
@@ -46,6 +50,10 @@ export async function db(): Promise<Client> {
         "write",
       )
       .then(() => undefined);
+    // Do not keep a failed setup around: let the next request try again.
+    ready.catch(() => {
+      ready = undefined;
+    });
   }
   await ready;
   return client;
