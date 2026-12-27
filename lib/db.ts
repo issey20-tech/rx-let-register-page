@@ -1,14 +1,17 @@
 import { createClient, type Client } from "@libsql/client";
 
 // Local development uses a SQLite file. In production set DATABASE_URL
-// (and DATABASE_AUTH_TOKEN) to a hosted libSQL/Turso database.
+// (and DATABASE_AUTH_TOKEN) to a hosted libSQL/Turso database. Without one,
+// a serverless host only has a temporary disk, so accounts are NOT kept:
+// the /tmp fallback below is for demos only.
+const FALLBACK_URL = process.env.VERCEL ? "file:/tmp/islandcare.db" : "file:local.db";
 let client: Client | undefined;
 let ready: Promise<void> | undefined;
 
 export async function db(): Promise<Client> {
   if (!client) {
     client = createClient({
-      url: process.env.DATABASE_URL ?? "file:local.db",
+      url: process.env.DATABASE_URL ?? FALLBACK_URL,
       authToken: process.env.DATABASE_AUTH_TOKEN,
     });
   }
