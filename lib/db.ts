@@ -1,0 +1,40 @@
+import { createClient, type Client } from "@libsql/client";
+
+// Local development uses a SQLite file. In production set DATABASE_URL
+// (and DATABASE_AUTH_TOKEN) to a hosted libSQL/Turso database.
+let client: Client | undefined;
+let ready: Promise<void> | undefined;
+
+export async function db(): Promise<Client> {
+  if (!client) {
+    client = createClient({
+      url: process.env.DATABASE_URL ?? "file:local.db",
+      authToken: process.env.DATABASE_AUTH_TOKEN,
+    });
+  }
+  if (!ready) {
+    ready = client
+      .batch(
+        [
+          `CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            role TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            phone TEXT,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+          )`,
+          `CREATE TABLE IF NOT EXISTS sessions (
+            token_hash TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            expires_at INTEGER NOT NULL
+          )`,
+        ],
+        "write",
+      )
+      .then(() => undefined);
+  }
+  await ready;
+  return client;
+}
