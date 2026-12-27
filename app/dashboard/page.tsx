@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { logout } from "@/app/actions";
 import { Logo } from "@/components/AuthShell";
-import { currentUser } from "@/lib/auth";
+import Link from "next/link";
+import { currentUser, isAdmin } from "@/lib/auth";
 import { getRole } from "@/lib/roles";
 
 export default async function DashboardPage() {
@@ -15,6 +16,9 @@ export default async function DashboardPage() {
         <Logo />
         <div className="flex items-center gap-4 text-sm">
           <span className="hidden text-slate-600 sm:inline">{user.email}</span>
+          {isAdmin(user) && (
+            <Link href="/admin" className="font-medium text-brand">Admin</Link>
+          )}
           <form action={logout}>
             <button className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50">
               Sign out

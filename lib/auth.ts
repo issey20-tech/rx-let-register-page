@@ -100,3 +100,31 @@ export async function currentUser(): Promise<User | null> {
     phone: row.phone ? String(row.phone) : null,
   };
 }
+
+// Admins are the accounts whose email is listed in ADMIN_EMAILS
+// (comma-separated). Nobody is an admin until that variable is set.
+export function isAdmin(user: User | null): boolean {
+  if (!user) return false;
+  const list = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(user.email.toLowerCase());
+}
+
+export type UserRow = User & { createdAt: string };
+
+export async function listUsers(): Promise<UserRow[]> {
+  const c = await db();
+  const r = await c.execute(
+    "SELECT id, role, full_name, email, phone, created_at FROM users ORDER BY id DESC LIMIT 1000",
+  );
+  return r.rows.map((row) => ({
+    id: Number(row.id),
+    role: String(row.role),
+    fullName: String(row.full_name),
+    email: String(row.email),
+    phone: row.phone ? String(row.phone) : null,
+    createdAt: String(row.created_at),
+  }));
+}
