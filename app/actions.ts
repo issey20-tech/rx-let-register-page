@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { checkPassword, createUser, currentUser, endSession, isAdmin, startSession } from "@/lib/auth";
+import { checkPassword, createUser, currentUser, deleteUser, endSession, isAdmin, startSession } from "@/lib/auth";
 import { FIELDS, review, submitVerification } from "@/lib/verification";
 import { getRole } from "@/lib/roles";
 
@@ -86,6 +86,16 @@ export async function reviewAction(form: FormData) {
   if (Number.isInteger(userId) && (decision === "approved" || decision === "rejected")) {
     await review(userId, decision, note || null);
   }
+  revalidatePath("/admin");
+  redirect("/admin");
+}
+
+export async function deleteUserAction(form: FormData) {
+  const user = await currentUser();
+  if (!user || !isAdmin(user)) redirect("/login");
+  const userId = Number(form.get("user_id"));
+  // Admins cannot delete their own account from here.
+  if (Number.isInteger(userId) && userId !== user.id) await deleteUser(userId);
   revalidatePath("/admin");
   redirect("/admin");
 }

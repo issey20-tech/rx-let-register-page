@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { logout, reviewAction } from "@/app/actions";
 import { Logo } from "@/components/AuthShell";
 import { currentUser, isAdmin, listUsers } from "@/lib/auth";
+import { DeleteButton } from "./DeleteButton";
 import { ROLES, getRole } from "@/lib/roles";
 import { FIELDS, KIND_LABEL, listPending } from "@/lib/verification";
 
@@ -82,6 +83,7 @@ export default async function AdminPage() {
                 <th className="px-4 py-3 font-medium">Role</th>
                 <th className="px-4 py-3 font-medium">Verification</th>
                 <th className="px-4 py-3 font-medium">Signed up (UTC)</th>
+                <th className="px-4 py-3 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -95,11 +97,14 @@ export default async function AdminPage() {
                     {getRole(u.role)?.verification === "none" ? "Not needed" : (u.verification ?? "Not submitted")}
                   </td>
                   <td className="px-4 py-3 text-slate-600">{u.createdAt}</td>
+                  <td className="px-4 py-3">
+                    {u.id !== user.id && <DeleteButton userId={u.id} name={u.fullName} />}
+                  </td>
                 </tr>
               ))}
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">No sign-ups yet.</td>
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">No sign-ups yet.</td>
                 </tr>
               )}
             </tbody>

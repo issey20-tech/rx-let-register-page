@@ -131,3 +131,15 @@ export async function listUsers(): Promise<UserRow[]> {
     verification: row.status ? String(row.status) : null,
   }));
 }
+
+export async function deleteUser(userId: number) {
+  const c = await db();
+  await c.batch(
+    [
+      { sql: "DELETE FROM sessions WHERE user_id = ?", args: [userId] },
+      { sql: "DELETE FROM verifications WHERE user_id = ?", args: [userId] },
+      { sql: "DELETE FROM users WHERE id = ?", args: [userId] },
+    ],
+    "write",
+  );
+}
