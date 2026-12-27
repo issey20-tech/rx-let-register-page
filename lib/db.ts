@@ -56,7 +56,21 @@ export async function db(): Promise<Client> {
         ],
         "write",
       )
-      .then(() => undefined);
+      .then(async () => {
+        // Columns added after the first release. SQLite has no
+        // "ADD COLUMN IF NOT EXISTS", so ignore "duplicate column" errors.
+        for (const sql of [
+          "ALTER TABLE prescriptions ADD COLUMN pharmacy_id INTEGER",
+          "ALTER TABLE prescriptions ADD COLUMN status TEXT NOT NULL DEFAULT 'saved'",
+          "ALTER TABLE prescriptions ADD COLUMN pharmacy_note TEXT",
+        ]) {
+          try {
+            await client!.execute(sql);
+          } catch (e) {
+            if (!String(e).includes("duplicate column")) throw e;
+          }
+        }
+      });
     // Do not keep a failed setup around: let the next request try again.
     ready.catch(() => {
       ready = undefined;

@@ -69,10 +69,13 @@ export default async function DashboardPage() {
             </h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
               {role?.tasks.map((t) =>
-                user.role === "patient" && t === "Upload a prescription" ? (
-                  <Link key={t} href="/prescriptions" className="rounded-2xl border border-brand bg-white p-5 shadow-sm hover:bg-indigo-50">
+                (user.role === "patient" && t === "Upload a prescription") ||
+                (user.role === "pharmacy" && t === "Review new prescriptions") ? (
+                  <Link key={t} href={user.role === "patient" ? "/prescriptions" : "/orders"} className="rounded-2xl border border-brand bg-white p-5 shadow-sm hover:bg-indigo-50">
                     <p className="font-semibold">{t}</p>
-                    <p className="mt-2 text-sm font-semibold text-brand">Upload a photo →</p>
+                    <p className="mt-2 text-sm font-semibold text-brand">
+                      {user.role === "patient" ? "Upload a photo →" : "Open prescriptions →"}
+                    </p>
                   </Link>
                 ) : (
                   <div key={t} className="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm">

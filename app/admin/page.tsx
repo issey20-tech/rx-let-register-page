@@ -81,7 +81,10 @@ export default async function AdminPage() {
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <span>
                 <span className="font-medium">{p.fullName}</span>{" "}
-                <span className="text-slate-600">· {p.email} · {p.createdAt} UTC</span>
+                <span className="text-slate-600">
+                  · {p.email} · {p.createdAt} UTC · {p.status}
+                  {p.pharmacyName && p.status !== "saved" ? ` → ${p.pharmacyName}` : ""}
+                </span>
                 {p.note && <span className="block text-slate-600">{p.note}</span>}
               </span>
               <a href={`/prescriptions/${p.id}/image`} target="_blank" rel="noreferrer" className="font-semibold text-brand">

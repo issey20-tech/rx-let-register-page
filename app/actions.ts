@@ -4,7 +4,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, createUser, currentUser, deleteUser, endSession, isAdmin, startSession } from "@/lib/auth";
 import { FIELDS, review, submitVerification } from "@/lib/verification";
-import { MAX_BYTES, MAX_PER_USER, addPrescription, countPrescriptions, deletePrescription } from "@/lib/prescriptions";
+import {
+  MAX_BYTES,
+  MAX_PER_USER,
+  addPrescription,
+  countPrescriptions,
+  deletePrescription,
+  isApprovedPharmacy,
+  pharmacyUpdate,
+  sendToPharmacy,
+} from "@/lib/prescriptions";
 import { getRole } from "@/lib/roles";
 
 export type FormState = { error?: string; values?: Record<string, string> };
@@ -117,7 +126,11 @@ export async function uploadPrescriptionAction(_prev: FormState, form: FormData)
   if ((await countPrescriptions(user.id)) >= MAX_PER_USER)
     return { error: `You can keep up to ${MAX_PER_USER} prescriptions. Delete one first.` };
 
-  await addPrescription(user.id, bytes, note || null);
+  const pharmacyId = Number(form.get("pharmacy_id")) || null;
+  if (pharmacyId && !(await isApprovedPharmacy(pharmacyId)))
+    return { error: "That pharmacy is not available. Choose another." };
+
+  await addPrescription(user.id, bytes, note || null, pharmacyId);
   revalidatePath("/prescriptions");
   redirect("/prescriptions");
 }
@@ -129,4 +142,28 @@ export async function deletePrescriptionAction(form: FormData) {
   if (Number.isInteger(id)) await deletePrescription(id, user.id);
   revalidatePath("/prescriptions");
   redirect("/prescriptions");
+}
+
+export async function sendPrescriptionAction(form: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const id = Number(form.get("id"));
+  const pharmacyId = Number(form.get("pharmacy_id"));
+  if (Number.isInteger(id) && pharmacyId && (await isApprovedPharmacy(pharmacyId)))
+    await sendToPharmacy(id, user.id, pharmacyId);
+  revalidatePath("/prescriptions");
+  redirect("/prescriptions");
+}
+
+export async function pharmacyUpdateAction(form: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "pharmacy" || !(await isApprovedPharmacy(user.id))) redirect("/dashboard");
+  const id = Number(form.get("id"));
+  const next = String(form.get("next"));
+  const note = text(form, "note").slice(0, 300);
+  if (Number.isInteger(id) && (next === "preparing" || next === "ready" || next === "rejected"))
+    await pharmacyUpdate(id, user.id, next, note || null);
+  revalidatePath("/orders");
+  redirect("/orders");
 }

@@ -18,7 +18,7 @@ async function shrink(file: File): Promise<Blob> {
   );
 }
 
-export function UploadForm() {
+export function UploadForm({ pharmacies }: { pharmacies: { id: number; name: string }[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(uploadPrescriptionAction, {});
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -71,6 +71,21 @@ export function UploadForm() {
         <img src={preview} alt="Selected prescription" className="max-h-72 w-full rounded-lg object-contain" />
       )}
       <label className="block text-sm font-medium">
+        Send to pharmacy
+        {pharmacies.length > 0 ? (
+          <select name="pharmacy_id" defaultValue="" className={inputClass}>
+            <option value="">Save only — choose a pharmacy later</option>
+            {pharmacies.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        ) : (
+          <span className="mt-1 block font-normal text-slate-500">
+            No verified pharmacies yet. Your photo will be saved and you can send it later.
+          </span>
+        )}
+      </label>
+      <label className="block text-sm font-medium">
         Note <span className="font-normal text-slate-500">(optional)</span>
         <input name="note" maxLength={300} className={inputClass} />
       </label>
@@ -78,7 +93,7 @@ export function UploadForm() {
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
       <button type="submit" disabled={pending || !photo} className={buttonClass}>
-        {pending ? "Uploading…" : "Send prescription"}
+        {pending ? "Uploading…" : "Save prescription"}
       </button>
     </form>
   );

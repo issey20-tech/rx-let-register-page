@@ -39,3 +39,10 @@ Provider accounts stay locked until an admin approves them at `/admin`:
 
 Users submit their details at `/verify`. Details are reviewed by a person;
 no documents are uploaded and nothing is checked against an official registry.
+
+## Prescriptions
+
+Patients upload a prescription photo at `/prescriptions` and send it to a
+verified pharmacy. The pharmacy sees it at `/orders` and can accept, reject
+or mark it ready. A photo is visible only to its patient, the pharmacy it was
+sent to, and admins.
